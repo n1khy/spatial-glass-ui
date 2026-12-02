@@ -22,7 +22,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nff747/spatial-glass-ui.git"
+    "url": "git+https://github.com/n1khy/spatial-glass-ui.git"
   },
   "keywords": [
     "webgl2",
@@ -54,7 +54,7 @@
     "example": "examples"
   },
   "bugs": {
-    "url": "https://github.com/nff747/spatial-glass-ui/issues"
+    "url": "https://github.com/n1khy/spatial-glass-ui/issues"
   },
   "homepage": "https://lunarparadox.com"
 }
