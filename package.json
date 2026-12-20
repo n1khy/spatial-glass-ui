@@ -40,7 +40,7 @@
   },
   "devDependencies": {
     "@types/gl-matrix": "^3.2.0",
-    "@types/node": "^26.4.1",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "happy-dom": "^20.13.1",
