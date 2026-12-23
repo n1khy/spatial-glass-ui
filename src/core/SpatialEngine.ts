@@ -74,9 +74,11 @@ export class SpatialEngine {
 
   private onResize = () => {
     const canvas = this.gl.canvas as HTMLCanvasElement;
-    canvas.width = window.innerWidth * window.devicePixelRatio;
-    canvas.height = window.innerHeight * window.devicePixelRatio;
-    this.gl.viewport(0, 0, canvas.width, canvas.height);
+    const width = Math.max(1, Math.floor(window.innerWidth * window.devicePixelRatio));
+    const height = Math.max(1, Math.floor(window.innerHeight * window.devicePixelRatio));
+    canvas.width = width;
+    canvas.height = height;
+    this.gl.viewport(0, 0, width, height);
     this.initFBO(); // Recreate FBO at new resolution
   };
 
@@ -120,11 +122,17 @@ export class SpatialEngine {
     };
 
     const program = gl.createProgram()!;
-    gl.attachShader(program, compile(gl.VERTEX_SHADER, vsSource));
-    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fsSource));
+    const vertShader = compile(gl.VERTEX_SHADER, vsSource);
+    const fragShader = compile(gl.FRAGMENT_SHADER, fsSource);
+    gl.attachShader(program, vertShader);
+    gl.attachShader(program, fragShader);
     gl.linkProgram(program);
+    gl.deleteShader(vertShader);
+    gl.deleteShader(fragShader);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      throw new Error('Program link error: ' + gl.getProgramInfoLog(program));
+      const info = gl.getProgramInfoLog(program);
+      gl.deleteProgram(program);
+      throw new Error('Program link error: ' + info);
     }
     return program;
   }

@@ -1,98 +1,58 @@
 <div align="center">
 
-<img src="assets/banner.jpg" width="800" alt="Project Banner">
+<img src="assets/banner.jpg" width="800" alt="spatial-glass-ui banner">
 
+# spatial-glass-ui
 
-# 🪞 spatial-glass-ui
-
-[![Lunar Paradox](https://img.shields.io/badge/Organization-Lunar_Paradox-0a0e1a?style=for-the-badge&logo=probot&logoColor=d7b886)](https://lunarparadox.com)
-
-**Hardware-Accelerated Zero-DOM Spatial Interfaces**
+WebGL2 glass panel renderer, parallax sensor tracker, React wrapper, and spatial accessibility utilities.
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178C6.svg?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![WebGL2](https://img.shields.io/badge/WebGL_2.0-000000.svg?style=for-the-badge&logo=webgl&logoColor=white)]()
-
-*Stop destroying framerates with CSS `backdrop-filter: blur()`.<br>Render true volumetric, refraction-accurate dark glassmorphism directly on the GPU.*
-
-[The CSS Bottleneck](#the-problem-the-css-backdrop-filter-bottleneck) · [Architecture](#architecture-two-pass-spatial-rendering) · [Custom Shaders](#shader-mathematics) · [API](#api-usage)
 
 </div>
 
 ---
 
-## The Problem: The CSS `backdrop-filter` Bottleneck
-
-Modern web design loves "Glassmorphism." But implementing it with standard CSS (`backdrop-filter: blur()`) is a performance disaster:
-1. **GPU Thrashing:** The browser must perform an expensive multi-pass Gaussian blur on the DOM layer behind *every single glass element*. Stacking 3 glass panels? Say goodbye to 60fps on mobile.
-2. **Flat Limitations:** CSS blurs are 2D. They don't refract. They don't have chromatic aberration. They don't react volumetrically to light sources (cursors).
-3. **Z-Depth Illusions:** CSS 3D transforms (`translateZ`) are fake projections that don't interact with physical lighting.
-
-### The Solution: Spatial Engine
-`spatial-glass-ui` bypasses the DOM entirely for UI rendering. It treats the UI as a series of 3D planes floating in a WebGL2 frustum. It samples a background Framebuffer Object (FBO) to compute **physically accurate refraction, chromatic aberration, and Fresnel reflectance** in a single optimized pass.
-
----
-
-## Architecture: Two-Pass Spatial Rendering
-
-Instead of div tags, we use hardware quads.
-
-```
-┌────────────────────────────────────────────────────────┐
-│                  spatial-glass-ui                      │
-│                                                        │
-│  [PASS 1: The World]                                   │
-│  Render underlying 3D scene (particles, video, etc)    │
-│  └─> Output to Background FBO (Texture0)               │
-│                                                        │
-│  [PASS 2: The Interface]                               │
-│  Sort UI Panels (Back-to-Front)                        │
-│  For each panel:                                       │
-│    1. Calculate SDF clipping (Rounded Corners)         │
-│    2. Calculate View Vector (Parallax)                 │
-│    3. Offset Texture0 UVs via Normal (Refraction)      │
-│    4. Apply Volumetric Lighting (Cursor distance)      │
-│  └─> Output to Screen                                  │
-└────────────────────────────────────────────────────────┘
-```
-
-**Zero-DOM Clipping:** Instead of CSS `border-radius`, the fragment shader uses Signed Distance Fields (SDF) to mathematically clip the fragments, ensuring zero jagged edges and perfect anti-aliasing independent of resolution.
-
----
-
-## 🎨 Dashboard Mockup
-
-```text
-┌────────────────────────────────────────────────────────────┐
-│  ORBITAL NETWORKS / v2.4                                   │
-│                                                            │
-│  ┌──────────────────┐  ┌────────────────────────────────┐  │
-│  │ Analytics Nav    │  │ ┌──────────────┐ ┌───────────┐ │  │
-│  │                  │  │ │ Bandwidth    │ │ Latency   │ │  │
-│  │ [ Overview ]     │  │ │ 98.6 Gbps    │ │ 12 ms     │ │  │
-│  │                  │  │ └──────────────┘ └───────────┘ │  │
-│  │ [ Network ]      │  │                                │  │
-│  │                  │  │ ┌────────────────────────────┐ │  │
-│  │ [ Settings ]     │  │ │ Waveform Activity          │ │  │
-│  │                  │  │ │  /\      /\                │ │  │
-│  └──────────────────┘  │ │ /  \    /  \      /\       │ │  │
-│                        │ │/    \/\/    \____/  \      │ │  │
-│                        │ └────────────────────────────┘ │  │
-│                        └────────────────────────────────┘  │
-└────────────────────────────────────────────────────────────┘
-```
-
----
-
-## 🚀 Quick Start
-
-### 1. Installation
+## Install
 
 ```bash
 npm install spatial-glass-ui gl-matrix react react-dom
 ```
 
-### 2. React JSX Usage
+Requires Node `>=20` for development tooling and a WebGL2-capable browser for `SpatialEngine`.
+
+## Quick Start
+
+### Vanilla WebGL2
+
+```ts
+import { SpatialEngine } from 'spatial-glass-ui';
+
+const canvas = document.getElementById('ui-canvas') as HTMLCanvasElement;
+const engine = new SpatialEngine(canvas);
+
+engine.setBackgroundRenderer((gl, timeSeconds) => {
+  // Optional Pass 1 draw calls rendered into the background FBO
+});
+
+engine.addPanel({
+  x: -200,
+  y: -150,
+  z: 200,
+  width: 400,
+  height: 300,
+  cornerRadius: 24,
+  tint: [0.05, 0.07, 0.1, 0.6],
+  refraction: 0.15,
+  chromaticAberration: 0.08,
+  roughness: 0.3,
+});
+
+engine.start();
+```
+
+Call `engine.dispose()` to stop the animation loop, detach the resize listener, and delete WebGL resources.
+
+### React
 
 ```tsx
 import React from 'react';
@@ -101,104 +61,61 @@ import { GlassProvider, GlassPanel, GlassCard, GlassButton, HoloChart } from 'sp
 export function Dashboard() {
   return (
     <GlassProvider className="dashboard-container">
-      <div style={{ display: 'flex', gap: '20px' }}>
-        <GlassPanel depth={50} cornerRadius={20}>
-          <GlassButton>Overview</GlassButton>
-          <GlassButton>Network</GlassButton>
-        </GlassPanel>
-        
-        <div>
-          <GlassCard depth={100}>
-            <h2>Bandwidth</h2>
-            <div>98.6 Gbps</div>
-          </GlassCard>
-          
-          <HoloChart depth={150}>
-            <h3>Waveform</h3>
-            {/* Chart SVG */}
-          </HoloChart>
-        </div>
-      </div>
+      <GlassPanel depth={50} cornerRadius={20}>
+        <GlassButton onClick={() => console.log('clicked')}>Overview</GlassButton>
+      </GlassPanel>
+      <GlassCard depth={100}>Bandwidth: 98.6 Gbps</GlassCard>
+      <HoloChart depth={150}>Waveform</HoloChart>
     </GlassProvider>
   );
 }
 ```
 
----
+`GlassPanel` reads `--glass-blur` (fallback `roughness`) and `--glass-aberration` (fallback `chromaticAberration`) from computed CSS styles on mount.
 
-## 🧩 Component Gallery
+## Exported API
 
-The `spatial-glass-ui` React wrapper exports several pre-configured UI components for immediate use:
+All exports come from `src/index.ts`.
 
-- **`GlassProvider`**: Initializes the `SpatialEngine` context and the WebGL canvas background.
-- **`GlassPanel`**: The base container with physical refraction, customizable depth, and dynamic edge lighting.
-- **`GlassCard`**: A preset with deeper Z-index and moderate blur/refraction, perfect for grouping content.
-- **`GlassButton`**: An interactive element with hover states translated into physical light interactions.
-- **`HoloChart`**: A preset styled with a subtle chromatic tint and high aberration for data visualizations.
+### Rendering & Sensors
 
----
+- `SpatialEngine` — two-pass WebGL2 renderer (background FBO pass + SDF rounded-rect glass panel pass with Fresnel reflectance, refraction offset, chromatic aberration, specular highlight, and cursor proximity glow). Methods: `setBackgroundRenderer`, `addPanel`, `start`, `stop`, `dispose`.
+- `GlassPanelConfig` — panel geometry and shader configuration type.
+- `ParallaxTracker` — mouse and `DeviceOrientationEvent` listener with lerped cursor/pitch/yaw state. Methods: `start`, `stop`, `update`, `getViewMatrix`, `getLightPosition`.
+- `SensorData` — `{ cursorX, cursorY, pitch, yaw }`.
 
-## ⚙️ Customization
+### React Components
 
-Customize the look and feel using standard CSS variables (Custom Properties) that hook directly into the WebGL uniforms:
+- `GlassProvider` — mounts the background `<canvas>`, initializes and disposes `SpatialEngine`, and provides it via React context.
+- `GlassPanel` — registers a panel with `SpatialEngine` using its bounding rect and CSS custom properties.
+- `GlassCard` — `GlassPanel` preset with default `depth = 200`, `cornerRadius = 16`.
+- `GlassButton` — `<button>` wrapping a `GlassPanel` with default `depth = 300`, `cornerRadius = 8`.
+- `HoloChart` — `GlassPanel` preset with default `depth = 150`, `cornerRadius = 12`, `tint = [0, 0.5, 1, 0.4]`.
 
-```css
-.my-glass-element {
-  /* Controls the micro-bump roughness of the glass */
-  --glass-blur: 0.5;
-  
-  /* Controls the RGB channel splitting */
-  --glass-aberration: 0.15;
-  
-  /* The edge reflection glow color */
-  --border-glow-color: rgba(0, 255, 255, 0.8);
-}
+### Accessibility & Spatial Utilities
+
+- `PhantomDOM` — manages a hidden or hit-box overlay DOM mirror synced via `matrix3d(...)` or `left`/`top` transforms. Methods: `addElement`, `updateElement`, `syncSpatialTransform`, `removeElement`, `getElement`, `hasElement`, `getElementCount`, `getAllIds`, `cleanup`.
+- `SpatialTransform` — `{ x, y, width, height, matrix4x4? }`.
+- `SpatialLayout` — static helpers: `snapToSubpixel`, `snapSpatialTransform`, `clampSpatialBounds`, `containsPoint`.
+- `SpatialMatrix` — static 4x4 helpers: `EPSILON`, `identity`, `determinant`, `invert`, `projectPoint`.
+- `intersectRayPlane`, `computeGazeRay`, `Ray3D`, `SpatialPlane`, `RaycastHit` — 3D ray-plane intersection and gaze ray utilities.
+- `getRelativeLuminance`, `getContrastRatio`, `passesWcagAA`, `passesWcagAAA`, `RGB` — WCAG 2.1 luminance and contrast ratio checks.
+
+## Known Limitations
+
+- `SpatialEngine` draws panels in insertion order (back-to-front sorting is not implemented).
+- `GlassPanel` registers its config in `useEffect` and does not automatically update or remove previously added panels on resize or unmount.
+- `--border-glow-color` is not wired into `glass.frag.ts`; the cursor proximity glow color is fixed cyan.
+
+## Development
+
+```bash
+npm install
+npm test
+npm run typecheck
+npm run build
 ```
 
----
+## License
 
-## ♿ Accessibility
-
-### Phantom DOM Mirroring
-
-Bypassing the DOM for rendering normally destroys accessibility. `spatial-glass-ui` solves this with the **Phantom DOM**. 
-
-For every glass component rendered in WebGL, an invisible, perfectly aligned DOM element is synced on top of it. This means:
-- Screen readers (VoiceOver, NVDA) can still read your content.
-- Keyboard navigation (Tab) works natively.
-- Interactive hitboxes are pixel-perfect and aligned with the rendered geometry.
-
----
-
-## Shader Mathematics
-
-The magic happens in `glass.frag.ts`. Here is how the physical properties are computed:
-
-### 1. Refraction & Chromatic Aberration
-We offset the screen-space UV coordinates using the perturbed surface normal to simulate the bending of light. We sample the background texture three times with slight offsets to simulate wavelength separation (Chromatic Aberration).
-```glsl
-vec2 refrOffset = N.xy * uRefraction;
-vec2 chrOffset = N.xy * uChromaticAb;
-float r = texture(uBackground, screenUv - refrOffset + chrOffset).r;
-float g = texture(uBackground, screenUv - refrOffset).g;
-float b = texture(uBackground, screenUv - refrOffset - chrOffset).b;
-```
-
-### 2. Fresnel Reflectance
-The edges of the glass reflect more light than the center facing the camera. We use Schlick's approximation:
-```glsl
-float fresnel = R0 + (1.0 - R0) * pow(1.0 - max(dot(N, V), 0.0), 5.0);
-```
-
-### 3. Dynamic Volumetric Lighting
-The cursor acts as a point light source in 3D space (`uLightPos`). The shader computes distance-based edge illumination and specular highlights, making the glass "glow" as the cursor hovers near it.
-
----
-
-## 📄 License
-
-Apache 2.0 © [n1khy](https://github.com/n1khy)
-
----
-
-*A component of the [Lunar Paradox](https://lunarparadox.com) applied systems & graphics laboratory. Engineered by n1khy.*
+Apache License 2.0 © [n1khy](https://github.com/n1khy). See [LICENSE](LICENSE) and [NOTICE](NOTICE).

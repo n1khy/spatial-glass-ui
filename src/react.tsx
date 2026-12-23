@@ -1,21 +1,20 @@
-import React, { createContext, useContext, useEffect, useRef, ReactNode } from 'react';
-import { SpatialEngine, GlassPanelConfig } from './core/SpatialEngine';
+import React, { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
+import { SpatialEngine } from './core/SpatialEngine';
 
 const EngineContext = createContext<SpatialEngine | null>(null);
 
 export const GlassProvider = ({ children, className }: { children: ReactNode, className?: string }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const engineRef = useRef<SpatialEngine | null>(null);
+  const [engine, setEngine] = useState<SpatialEngine | null>(null);
 
   useEffect(() => {
-    if (canvasRef.current && !engineRef.current) {
-      engineRef.current = new SpatialEngine(canvasRef.current);
-      engineRef.current.start();
-    }
+    if (!canvasRef.current) return;
+    const instance = new SpatialEngine(canvasRef.current);
+    instance.start();
+    setEngine(instance);
     return () => {
-      if (engineRef.current) {
-        engineRef.current.stop();
-      }
+      instance.dispose();
+      setEngine(null);
     };
   }, []);
 
@@ -25,7 +24,7 @@ export const GlassProvider = ({ children, className }: { children: ReactNode, cl
         ref={canvasRef} 
         style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: -1 }} 
       />
-      <EngineContext.Provider value={engineRef.current}>
+      <EngineContext.Provider value={engine}>
         {children}
       </EngineContext.Provider>
     </div>
