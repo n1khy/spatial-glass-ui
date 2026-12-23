@@ -56,5 +56,11 @@
   "bugs": {
     "url": "https://github.com/n1khy/spatial-glass-ui/issues"
   },
-  "homepage": "https://lunarparadox.com"
+  "homepage": "https://lunarparadox.com",
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ]
 }
