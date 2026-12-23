@@ -1,6 +1,0 @@
-services:
-  spatial-glass-ui:
-    build: .
-    container_name: spatial-glass-ui-dev
-    volumes:
-      - .:/app
